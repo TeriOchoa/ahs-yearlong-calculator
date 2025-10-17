@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AHS Yearlong Grade Calculator</title>
+  <style>
+    :root{--maroon:#7a0c2e;--gray:#6b7280;--ring:rgba(122,12,46,.2)}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#111827;background:#fff}
+    .brandbar{background:var(--maroon);color:#fff;padding:14px 18px}
+    .container{max-width:980px;margin:auto;padding:24px 18px}
+    .row{display:grid;gap:16px}
+    @media(min-width:760px){.row.cols-2{grid-template-columns:1fr 1fr}.row.cols-3{grid-template-columns:1fr 1fr 1fr}}
+    .card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+    .muted{color:#6b7280}
+    .pill{background:#f3f4f6;border-radius:12px;padding:12px}
+    .small{font-size:12px;color:#6b7280}
+    input[type=number]{width:100%;padding:10px;border:1px solid #e5e7eb;border-radius:10px;font-size:14px;outline:none}
+    input[type=number]:focus{border-color:var(--maroon);box-shadow:0 0 0 3px var(--ring)}
+    .button{background:var(--maroon);color:#fff;border:none;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer}
+    .button:hover{filter:brightness(.98)}
+    h1{color:var(--maroon);margin:0 0 6px}
+    h2{margin:0 0 6px}
+    .flex{display:flex;align-items:center;gap:10px}
+    .logo{height:40px;width:40px;object-fit:contain;background:white;border-radius:6px;padding:2px}
+    .fallback{height:40px;width:40px;background:white;border-radius:6px;display:grid;place-items:center;color:var(--maroon);font-weight:800;font-size:12px}
+    .formula{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace; font-size:12px; color:#4b5563}
+    .value{font-weight:700}
+    .status{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+    .ok{background:#d1fae5;color:#065f46}
+    .warn{background:#fff7ed;color:#9a3412}
+    .bad{background:#fee2e2;color:#991b1b}
+  </style>
+</head>
+<body>
+  <div class="brandbar">
+    <div class="container" style="display:flex;align-items:center;justify-content:space-between">
+      <div class="flex">
+        <img id="logo" class="logo" alt="AHS logo" style="display:none" />
+        <div id="fallbackLogo" class="fallback">AHS</div>
+        <div>
+          <div style="font-size:18px;font-weight:700;line-height:1">Austin High School</div>
+          <div class="small" style="color:#f3f4f6">Yearlong Grade Calculator</div>
+        </div>
+      </div>
+      <div class="small" style="opacity:.95">Weights: Report Cards 40% • Finals 20%</div>
+    </div>
+  </div>
+
+  <div class="container">
+    <h1>AHS Yearlong Grade Calculator</h1>
+    <p class="muted">Semester averages use 40/40/20 (Report Card • Report Card • Final). Yearlong average is the mean of Semester 1 and Semester 2.</p>
+
+    <!-- Target / Passing Standard -->
+    <div class="card">
+      <div class="flex" style="justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div class="flex" style="gap:8px;align-items:center">
+          <div class="small muted">Target grade (passing standard):</div>
+          <div class="value" id="targetLabel">70%</div>
+        </div>
+        <input id="target" type="range" min="0" max="100" value="70" step="1" style="width:100%">
+      </div>
+      <div class="small muted" style="margin-top:6px">Move the slider to see whether each average is <b>Passing</b>, <b>Close</b>, or <b>Below Target</b>.</div>
+    </div>
+
+    <!-- Semester 1 Inputs -->
+    <div class="card">
+      <h2>Semester 1</h2>
+      <div class="row cols-3">
+        <div>
+          <div class="small muted">Report Card 1 (1st 9 weeks) — 40%</div>
+          <input id="rc1" type="number" min="0" max="100" placeholder="e.g., 72" />
+        </div>
+        <div>
+          <div class="small muted">Report Card 2 (2nd 9 weeks) — 40%</div>
+          <input id="rc2" type="number" min="0" max="100" placeholder="e.g., 85" />
+        </div>
+        <div>
+          <div class="small muted">Final Exam (Dec) — 20%</div>
+          <input id="final1" type="number" min="0" max="100" placeholder="optional" />
+        </div>
+      </div>
+      <div class="pill" style="margin-top:12px">
+        <div class="flex" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="flex" style="gap:8px;align-items:center">
+            <div>Semester 1 Average</div>
+            <div id="sem1Status" class="status bad" style="display:none"></div>
+          </div>
+          <div id="sem1Val" class="value">—</div>
+        </div>
+        <div id="sem1Calc" class="formula" style="margin-top:6px"></div>
+      </div>
+    </div>
+
+    <!-- Semester 2 Inputs -->
+    <div class="card">
+      <h2>Semester 2</h2>
+      <div class="row cols-3">
+        <div>
+          <div class="small muted">Report Card 3 (3rd 9 weeks) — 40%</div>
+          <input id="rc3" type="number" min="0" max="100" placeholder="e.g., 78" />
+        </div>
+        <div>
+          <div class="small muted">Report Card 4 (4th 9 weeks) — 40%</div>
+          <input id="rc4" type="number" min="0" max="100" placeholder="e.g., 88" />
+        </div>
+        <div>
+          <div class="small muted">Final Exam (May) — 20%</div>
+          <input id="final2" type="number" min="0" max="100" placeholder="optional" />
+        </div>
+      </div>
+      <div class="pill" style="margin-top:12px">
+        <div class="flex" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="flex" style="gap:8px;align-items:center">
+            <div>Semester 2 Average</div>
+            <div id="sem2Status" class="status bad" style="display:none"></div>
+          </div>
+          <div id="sem2Val" class="value">—</div>
+        </div>
+        <div id="sem2Calc" class="formula" style="margin-top:6px"></div>
+      </div>
+    </div>
+
+    <!-- Yearlong Average -->
+    <div class="card">
+      <h2>Yearlong</h2>
+      <div class="pill">
+        <div class="flex" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="flex" style="gap:8px;align-items:center">
+            <div>Yearlong Average (mean of S1 and S2)</div>
+            <div id="yearStatus" class="status bad" style="display:none"></div>
+          </div>
+          <div id="yearVal" class="value">—</div>
+        </div>
+        <div id="yearCalc" class="formula" style="margin-top:6px"></div>
+      </div>
+    </div>
+
+    <!-- Reset -->
+    <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div class="small muted">Tip: Enter grades as 0–100. Fields can be left blank until you have them.</div>
+      <button id="resetBtn" class="button">Reset</button>
+    </div>
+  </div>
+
+  <script>
+    // Optional logo via ?logo=
+    const qs = new URLSearchParams(location.search);
+    const logoUrl = qs.get('logo');
+    const img = document.getElementById('logo');
+    const fallback = document.getElementById('fallbackLogo');
+    if (logoUrl){
+      img.src = logoUrl;
+      img.onload = ()=>{ img.style.display='block'; fallback.style.display='none'; };
+      img.onerror = ()=>{ img.style.display='none'; fallback.style.display='grid'; };
+    }
+
+    const clamp01 = n => Math.max(0, Math.min(100, n));
+    const fmt = n => (isFinite(n) ? n.toFixed(1) + '%' : '—');
+    const pv = (el) => { if(!el.value) return NaN; const v = parseFloat(el.value); return isNaN(v) ? NaN : clamp01(v); };
+
+    // Elements
+    const rc1 = document.getElementById('rc1');
+    const rc2 = document.getElementById('rc2');
+    const final1 = document.getElementById('final1');
+    const rc3 = document.getElementById('rc3');
+    const rc4 = document.getElementById('rc4');
+    const final2 = document.getElementById('final2');
+
+    const sem1Val = document.getElementById('sem1Val');
+    const sem1Calc = document.getElementById('sem1Calc');
+    const sem2Val = document.getElementById('sem2Val');
+    const sem2Calc = document.getElementById('sem2Calc');
+    const yearVal = document.getElementById('yearVal');
+    const yearCalc = document.getElementById('yearCalc');
+
+    const sem1Status = document.getElementById('sem1Status');
+    const sem2Status = document.getElementById('sem2Status');
+    const yearStatus = document.getElementById('yearStatus');
+
+    const resetBtn = document.getElementById('resetBtn');
+
+    // Weights
+    const W_RC = 0.40;
+    const W_FIN = 0.20;
+
+    function calcSemester(a, b, f){
+      if (isNaN(a) || isNaN(b) || isNaN(f)) return NaN;
+      return a * W_RC + b * W_RC + f * W_FIN;
+    }
+
+    function setStatus(el, value, target){
+      if (!isFinite(value)) { el.style.display = 'none'; el.textContent=''; return; }
+      el.style.display = 'inline-flex';
+      const diff = value - target;
+      if (diff >= 0){
+        el.className = 'status ok';
+        el.textContent = 'Passing';
+      } else if (diff > -5) {
+        el.className = 'status warn';
+        el.textContent = 'Close';
+      } else {
+        el.className = 'status bad';
+        el.textContent = 'Below Target';
+      }
+    }
+
+    function recalc(){
+      const target = parseFloat(document.getElementById('target').value);
+      document.getElementById('targetLabel').textContent = target + '%';
+
+      const a = pv(rc1), b = pv(rc2), f1 = pv(final1);
+      const c = pv(rc3), d = pv(rc4), f2 = pv(final2);
+
+      // Semester 1
+      const s1 = calcSemester(a, b, f1);
+      sem1Val.textContent = fmt(s1);
+      sem1Calc.textContent = (isNaN(s1)) ? '' : `Calculation: ${a.toFixed(1)}%×40% + ${b.toFixed(1)}%×40% + ${f1.toFixed(1)}%×20%`;
+      setStatus(sem1Status, s1, target);
+
+      // Semester 2
+      const s2 = calcSemester(c, d, f2);
+      sem2Val.textContent = fmt(s2);
+      sem2Calc.textContent = (isNaN(s2)) ? '' : `Calculation: ${c.toFixed(1)}%×40% + ${d.toFixed(1)}%×40% + ${f2.toFixed(1)}%×20%`;
+      setStatus(sem2Status, s2, target);
+
+      // Yearlong (mean of S1 and S2)
+      if (!isNaN(s1) && !isNaN(s2)){
+        const y = (s1 + s2) / 2;
+        yearVal.textContent = fmt(y);
+        yearCalc.textContent = `Calculation: (S1 ${s1.toFixed(1)}% + S2 ${s2.toFixed(1)}%) ÷ 2`;
+        setStatus(yearStatus, y, target);
+      } else {
+        yearVal.textContent = '—';
+        yearCalc.textContent = '';
+        setStatus(yearStatus, NaN, target);
+      }
+    }
+
+    ['input','change'].forEach(evt=>{
+      [rc1, rc2, final1, rc3, rc4, final2, document.getElementById('target')]
+        .forEach(el => el.addEventListener(evt, recalc));
+    });
+
+    resetBtn.addEventListener('click', ()=>{
+      [rc1, rc2, final1, rc3, rc4, final2].forEach(el => el.value = '');
+      document.getElementById('target').value = 70;
+      recalc();
+    });
+
+    recalc();
+  </script>
+</body>
+</html>
